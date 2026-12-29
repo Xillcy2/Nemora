@@ -152,8 +152,70 @@ using (var world = Make(full))
 }
 
 Release();
+Moments();
 Recovery();
 Telling();
+
+// Who speaks, when, and that every line is whole.
+static void Moments()
+{
+    foreach (Topic t in Enum.GetValues<Topic>())
+    {
+        var lines = Lines.Of(t);
+        Check(lines.Length >= 6 && lines.Distinct().Count() == lines.Length && lines.All(l =>
+            Lines.Fill(l, "left arm", "2 days") is { Length: > 3 and < 170 } x && !x.Contains('{') && !x.Contains('\u2014') &&
+            (Lines.Needs(t) || !(l.Contains("{limb}") || l.Contains("{name}") || l.Contains("{side}"))) &&
+            (t is >= Topic.PastLost and <= Topic.OursDown || !l.Contains("{ago}"))), "lines for " + t);
+    }
+    var book = new Population(_ => { });
+    using var world = Make(book);
+    var cold = Enumerable.Range(1, 3).Select(Patient).ToArray();
+    cold[0].IsPlayer = true;
+    var who = cold.Select(c => world.Characters.Spawn(default, c, 0)).ToArray();
+    world.TellReady(false);
+    Population.Speaking = true;
+    Population.Gap = 0;
+    Cue? Next(int ticks)
+    {
+        for (int i = 0; i < ticks; i++) { world.RunTicks(1); if (Population.NextCue is { } c) { Population.NextCue = null; return c; } }
+        return null;
+    }
+    Check(Next(200) is { Topic: Topic.OursDay or Topic.StrangerDay or Topic.OursNight or Topic.StrangerNight }, "a quiet moment has everyday remarks");
+    while (Next(200) != null) { }
+    cold[1].Medical!.Parts[0].Limb = LimbState.Stump;
+    var said = Next(400);
+    Check(said is { Topic: Topic.Lost } && said.Who == who[1] && said.Name == "Twin", "whoever lost a limb speaks about it");
+    cold[0].InCombat = true;
+    cold[0].Medical!.Parts[0].Limb = LimbState.Stump;
+    Check(Next(400) == null && Population.Fighting, "never during a fight");
+    cold[0].InCombat = false;
+    var after = Enumerable.Range(0, 5).Select(_ => Next(900)).ToArray();
+    Check(after.Any(c => c?.Topic == Topic.LostOurs) && after.Any(c => c?.Topic == Topic.Hurt) && !Population.Fighting, "the squad speaks after the fight");
+    Population.Speaking = false;
+    cold[2].Medical!.Parts[0].Limb = LimbState.Stump;
+    Check(Next(600) == null, "switched off, nobody speaks");
+    Population.Speaking = true;
+    world.GameHours += 30;
+    var old = Enumerable.Range(0, 12).Select(_ => { world.GameHours += 7; return Next(300); }).FirstOrDefault(c => c is { Topic: >= Topic.PastLost and <= Topic.OursDown });
+    Check(old is { Topic: Topic.PastLost or Topic.OursLost } && !old.Text.Contains('{'), "an old story comes up in a quiet moment");
+    // The same world with and without anyone speaking.
+    byte[] Run(bool on)
+    {
+        var b = new Population(_ => { });
+        using var w = Make(b);
+        var c = Enumerable.Range(1, 6).Select(Patient).ToArray();
+        c[0].IsPlayer = true;
+        foreach (var x in c) w.Characters.Spawn(default, x, 0);
+        w.TellReady(false);
+        Population.Speaking = on;
+        w.RunTicks(30);
+        c[2].Medical!.Parts[0].Limb = LimbState.Stump;
+        w.RunTicks(600);
+        return [.. BitConverter.GetBytes(w.StateHash()), .. Save(b)];
+    }
+    Check(Run(true).AsSpan().SequenceEqual(Run(false)), "speaking changes neither the world nor the stories");
+    Population.Speaking = false;
+}
 
 static World MakeOne(ITickSystem s) => Make(s);
 // A full book, then people leave the world and new ones arrive.

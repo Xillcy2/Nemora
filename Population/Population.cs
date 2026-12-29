@@ -12,7 +12,7 @@ using CoreResult = Nemora.Core.Result;
 
 namespace Nemora;
 
-public sealed class PopulationOptions
+public sealed class PopulationOptions : DialogueUnframed.DialogueSettings
 {
     [Setting("Follow people's lives", Hint = "Records what happens to the people around you and to your own squad: up to 1,000 of them. Restart the game after changing this. Off keeps the stories already recorded.")]
     public bool Track { get; set; } = true;
@@ -22,6 +22,12 @@ public sealed class PopulationOptions
 
     [Setting("Show the row in the right-click menu", Hint = "The Life story row when you hold the right mouse button on someone.")]
     public bool ShowRow { get; set; } = true;
+
+    [Setting("Story moments", Hint = "People near you say a line about what they went through, and the camera goes to them for it. Never during a fight. Escape or moving the camera ends one.")]
+    public bool Moments { get; set; } = true;
+
+    [Setting("How often", Options = ["Very often", "Often", "Sometimes", "Rarely"], VisibleWhen = "Moments", Hint = "The shortest time between two quiet moments: about 25 seconds, 1 minute, 2 and a half minutes or 7 minutes. After something happened it can be sooner.")]
+    public string HowOften { get; set; } = "Often";
 
     [Setting("Life stories", Button = "Open", Hint = "Opens the window with the latest events.")]
     public Action Open { get; } = StoryWindow.OpenRecent;
@@ -44,6 +50,11 @@ public sealed class PopulationEntry : IMod
         // Passive mode registers no gameplay observer at all.
         context.AddSystem("chronicle", _ => enabled ? new Population(context.Log, Faction) : new PopulationRecord(context.Log), SystemAnchor.End);
         StoryWindow.Register(context, options);
+        // The separate Dialogue Unframed wins when it is enabled, so there is never a second one.
+        options.Unframed = !context.HasDependency("DialogueUnframed");
+        if (options.Unframed) DialogueUnframed.Built.Start(context, options);
+        else context.Log("Using the separate Dialogue Unframed.");
+        Stage.Register(context, options);
     }
 }
 
@@ -288,6 +299,7 @@ public sealed partial class Population(Action<string> log, Func<int, (string Id,
         told = settled = false;
         savedAt = (-1, 0);
         nextSweep = 0;
+        Forget();
         if (Stored.Length == 0) return;
         var opened = Archive.Open(Stored, Lineage, Capacity, new NoConversations());
         if (opened.Status == Mode.PreviousAvailable)
@@ -375,13 +387,14 @@ public sealed partial class Population(Action<string> log, Func<int, (string Id,
         Log("Started new stories.");
     }
 
-    bool Add(ulong id, Person p, long tick, LifeEvent kind, Change? injury = null, ulong group = 0)
+    bool Add(World world, ulong id, Person p, long tick, LifeEvent kind, Change? injury = null, ulong group = 0)
     {
         var f = new Fact(id, p.Sequence + 1, tick, kind, group, injury, Time);
         switch (Events.Offer(f))
         {
             case Admission.Buffered:
                 Mirror(p, f);
+                Notice(world, id, p, f);
                 Trail = (Trail ^ id ^ (ulong)f.Sequence << 8 ^ (ulong)kind) * 0x9E3779B97F4A7C15UL ^ (ulong)Time;
                 return true;
             case Admission.Backpressure:
@@ -406,6 +419,8 @@ public sealed partial class Population(Action<string> log, Func<int, (string Id,
     void Arrive(World world, ulong id, Person p, CharacterId who)
     {
         if (p.Retired || p.Dead || world.Characters.Cold(who.Slot) is not { Medical: { } body } cold) return;
+        // Somebody with a past, back after a while.
+        if (gone.Remove(id, out long left) && Time - left >= Away && p.Sequence > 1) Expect(id, Topic.AgainDown);
         p.Name = Shorten(cold.Name);
         p.Mine = cold.IsPlayer;
         live[who] = id;
@@ -440,6 +455,7 @@ public sealed partial class Population(Action<string> log, Func<int, (string Id,
         if (!live.Remove(removed.Character, out var id) || !People.TryGetValue(id, out var p) || p.Who != removed.Character) return;
         p.Who = CharacterId.None;
         p.Body = null;
+        if (gone.Count < Capacity) gone[id] = Time;
         attention.Place(id, 0, Level.None, Time);
         }
     }
@@ -473,6 +489,7 @@ public sealed partial class Population(Action<string> log, Func<int, (string Id,
             if (!People.TryGetValue(id.Value, out var p)) People.Add(id.Value, p = new Person());
             Arrive(world, id.Value, p, who);
         }
+        if (steps % 30 == 0) Direct(world);
         int count = attention.Take(Time, due);
         for (int i = 0; i < count; i++) Review(world, due[i]);
         if (!settled && waiting.Count == 0 && Events.Pending == 0 && live.Count > 0)
@@ -525,16 +542,16 @@ public sealed partial class Population(Action<string> log, Func<int, (string Id,
         }
         if (actor.DiedTick >= 0)
         {
-            Add(id, p, actor.DiedTick, LifeEvent.Death);
+            Add(world, id, p, actor.DiedTick, LifeEvent.Death);
             attention.Place(id, 0, Level.None, Time);
             return;
         }
         if (actor.Name.Length > 0 && !p.Name.Equals(actor.Name, StringComparison.Ordinal)) p.Name = Shorten(actor.Name);
-        if (!p.Seen && !Add(id, p, world.Tick, LifeEvent.Seen)) return;
+        if (!p.Seen && !Add(world, id, p, world.Tick, LifeEvent.Seen)) return;
         bool held = actor.InSomething == HeldState.Imprisoned;
-        if (held != (p.Held == true)) Add(id, p, world.Tick, held ? LifeEvent.Held : LifeEvent.Released);
+        if (held != (p.Held == true)) Add(world, id, p, world.Tick, held ? LifeEvent.Held : LifeEvent.Released);
         bool down = actor.Medical?.Unconscious == true;
-        if (down != (p.Unconscious == true)) Add(id, p, world.Tick, down ? LifeEvent.Knockout : LifeEvent.Awoke);
+        if (down != (p.Unconscious == true)) Add(world, id, p, world.Tick, down ? LifeEvent.Knockout : LifeEvent.Awoke);
         attention.Resolve(id, Time);
     }
 
@@ -557,17 +574,17 @@ public sealed partial class Population(Action<string> log, Func<int, (string Id,
                     var part = body.Parts[i];
                     var (reference, before) = p.Limbs[i];
                     if (!ReferenceEquals(part, reference) || part.Limb == before) continue;
-                    if (Injure(id, p, world.Tick, i, part.Template.Name, before, part.Limb))
+                    if (Injure(world, id, p, world.Tick, i, part.Template.Name, before, part.Limb))
                         caught[(id, i)] = part.Limb;
                 }
             }
         arrivals.Clear();
     }
 
-    bool Injure(ulong id, Person p, long tick, int part, string name, LimbState before, LimbState after)
+    bool Injure(World world, ulong id, Person p, long tick, int part, string name, LimbState before, LimbState after)
     {
         if (name.Length > 128) name = name[..128];
-        return Add(id, p, tick, LifeEvent.Injury, new Change(tick, part, name, (Limb)(int)before, (Limb)(int)after));
+        return Add(world, id, p, tick, LifeEvent.Injury, new Change(tick, part, name, (Limb)(int)before, (Limb)(int)after));
     }
 
     bool Known(World world, CharacterId who, out ulong id, out Person p)
@@ -587,19 +604,19 @@ public sealed partial class Population(Action<string> log, Func<int, (string Id,
                 if (seen == change.After) return;
                 before = seen;
             }
-            Injure(id, p, change.Tick, change.Part, change.PartName, before, change.After);
+            Injure(world, id, p, change.Tick, change.Part, change.PartName, before, change.After);
         }
     }
     public void Died(World world, in CharacterDeath death)
     {
         lock (Gate)
-            if (Known(world, death.Victim, out var id, out var p)) Add(id, p, death.Tick, LifeEvent.Death);
+            if (Known(world, death.Victim, out var id, out var p)) Add(world, id, p, death.Tick, LifeEvent.Death);
     }
     public void KnockoutChanged(World world, in KnockoutChange change)
     {
         lock (Gate)
             if (Known(world, change.Character, out var id, out var p) && (p.Unconscious == true) != change.Unconscious)
-                Add(id, p, change.Tick, change.Unconscious ? LifeEvent.Knockout : LifeEvent.Awoke);
+                Add(world, id, p, change.Tick, change.Unconscious ? LifeEvent.Knockout : LifeEvent.Awoke);
     }
     public void HeldStateChanged(World world, in HeldStateChange change)
     {
@@ -607,7 +624,7 @@ public sealed partial class Population(Action<string> log, Func<int, (string Id,
         if (held == (change.Before == HeldState.Imprisoned)) return;
         lock (Gate)
             if (Known(world, change.Character, out var id, out var p) && (p.Held == true) != held)
-                Add(id, p, change.Tick, held ? LifeEvent.Held : LifeEvent.Released);
+                Add(world, id, p, change.Tick, held ? LifeEvent.Held : LifeEvent.Released);
     }
     public void FactionChanged(World world, in FactionChange change)
     {
@@ -623,7 +640,7 @@ public sealed partial class Population(Action<string> log, Func<int, (string Id,
                 if (!Factions.ContainsKey(group) && Factions.Count >= FactionNames) return;
                 Factions[group] = Shorten(joined.Name);
             }
-            Add(id, p, change.Tick, LifeEvent.Faction, group: group);
+            Add(world, id, p, change.Tick, LifeEvent.Faction, group: group);
         }
     }
 
