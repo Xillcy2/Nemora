@@ -1,0 +1,8 @@
+{
+  "id": "Nemora",
+  "apiVersion": 11,
+  "version": "1.0.0",
+  "gameVersion": ">=0.57.0",
+  "assemblies": ["Nemora.dll"],
+  "entry": "Nemora.PopulationEntry"
+}

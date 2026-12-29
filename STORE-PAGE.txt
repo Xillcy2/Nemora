@@ -1,0 +1,59 @@
+[h1]NEMORA - Life Stories[/h1]
+[i]Every nemesis starts out as a nobody.[/i]
+
+That bandit you left in the dirt. A few days later someone walks up on a new leg, wearing other colours. Same face, same person? You could never be sure. Now you can look it up.
+
+NEMORA gives everyone around you a life story: up to 1,000 people, your own squad included, kept in your save. It never tells anyone to hold a grudge. It just makes sure you know who would have a reason to.
+
+[h2]Reading a story[/h2]
+[list]
+[*]Hold the right mouse button on someone and choose [b]Life story[/b].
+[*]Or select someone and click the [b]Life story[/b] line under their stats (scroll the stats down to see it).
+[*]Or bind a key: Esc > Settings > Controls > Life stories.
+[/list]
+The window has two tabs. [b]Story[/b] is one person, newest event first, with the day and hour. [b]Latest[/b] is what happened to anyone around you.
+
+[h2]What it records[/h2]
+[list]
+[*]Lost, crushed, replaced and healed limbs
+[*]Knockouts and imprisonment, and how long they lasted
+[*]Changing sides, and joining your squad
+[*]Death
+[/list]
+It writes down what happened and when, not who did it. It only knows what happens near you, in the loaded part of the world. It never guesses: if something changed while nobody was watching, the story says that a part is missing.
+
+[h2]NEMORA or The Wasteland Remembers?[/h2]
+[url=https://steamcommunity.com/sharedfiles/filedetails/?id=3839368189]The Wasteland Remembers[/url] makes the world react to your squad. NEMORA keeps the life stories of the people in it. They do different jobs and load together, so you can have both.
+[table]
+[tr][th][/th][th]NEMORA[/th][th]The Wasteland Remembers[/th][/tr]
+[tr][td][b]Whose story[/b][/td][td]Anyone near you, strangers too, and your squad[/td][td]Your squad first, and the outlaws and rivals it meets[/td][/tr]
+[tr][td][b]What it keeps[/b][/td][td]Lost and replaced limbs, knockouts, prison, changes of side, death, with day and hour[/td][td]Kills, titles, limbs taken and lost, last stands, the Fallen, keepsakes and more[/td][/tr]
+[tr][td][b]Where you read it[/b][/td][td]Right on the person: hold right-click[/td][td]Squad record window, notices and a page for your browser[/td][/tr]
+[tr][td][b]Rivals who come back for you[/b][/td][td]No. It shows you what they went through[/td][td]Yes, renamed and stronger each time[/td][/tr]
+[tr][td][b]New lines, outlaws, recruits, jobs[/b][/td][td]None[/td][td]Thousands of lines, 40 outlaws, 12 recruits, jobs[/td][/tr]
+[tr][td][b]Changes how the world behaves[/b][/td][td]Never[/td][td]Yes, and nearly all of it can be switched off[/td][/tr]
+[tr][td][b]Multiplayer[/b][/td][td]No[/td][td]Yes, for groups sharing one faction[/td][/tr]
+[/table]
+Their column is from their own page on 29 December 2026.
+
+[h2]What it does not do[/h2]
+NEMORA only watches. It never changes anyone's behaviour, fights, relations, dialogue or belongings. No internet, no AI service.
+
+[h2]Good to know[/h2]
+[list]
+[*]Works in new games and in saves you already have. Stories begin when you first meet someone with the mod on.
+[*]Animals are not followed, except your own.
+[*]Each person keeps their 32 newest events, and their injuries for longer. When all 1,000 places are taken, people who are gone or had nothing happen make room first. Never your own squad.
+[*]Single player only. On a server it does nothing.
+[*]If the stories in a save are damaged, NEMORA continues from the save before it and tells you.
+[*]Safe to remove at any time.
+[/list]
+
+[h2]For mod makers[/h2]
+Your code mod can read the same stories with [b]Nemora.LifeStories[/b]. Read only.
+
+[h2]Requirements[/h2]
+Needs the newest Meitou (built on 0.57.0, tested on 0.57.0 and 0.58.0). Code mods go last in the mod list; Meitou asks once whether to trust it.
+
+[h2]Source[/h2]
+[url=https://github.com/Xillcy2/Nemora]github.com/Xillcy2/Nemora[/url]

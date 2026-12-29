@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><Version>0.6.0</Version></PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Social/Nemora.Social.csproj"/>
+    <EmbeddedResource Include="Journal.html"/>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Nemora</AssemblyName>
+    <Version>1.0.0</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Core/*.cs;../Core/Histories/*.cs;../Social/*.cs;../Autonomy/*.cs;../Communities/*.cs;../Presentation/*.cs;../Scale/*.cs"/>
+    <EmbeddedResource Include="../Presentation/Journal.html"/>
+    <Reference Include="MeitouClient;Meitou.Core;Meitou.Simulation;Meitou.Data">
+      <HintPath>$(GameDir)\%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>
