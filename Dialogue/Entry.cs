@@ -18,7 +18,7 @@ internal static class Built
             context.AddSystem("face-each-other", build => new FaceEachOther(build.Find<DialogueSystem>(), settings), SystemAnchor.End);
             context.AddUi(new Moments.Keys());
             settings.Status = "Ready";
-            context.Log("Built-in Dialogue Unframed 2.3.0 enabled for native conversations and story moments.");
+            context.Log("Built-in Dialogue Unframed 2.4.0 enabled for native conversations and story moments.");
         }
         catch (Exception error)
         {

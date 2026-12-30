@@ -1,1 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType></PropertyGroup><ItemGroup><ProjectReference Include="../Population/Population.csproj" /><Reference Include="MeitouClient;Meitou.Core;Meitou.Simulation;Meitou.Data"><HintPath>$(GameDir)\%(Identity).dll</HintPath></Reference></ItemGroup></Project>

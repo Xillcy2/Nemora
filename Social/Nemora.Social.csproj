@@ -1,4 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><Version>0.3.0</Version></PropertyGroup>
-  <ItemGroup><ProjectReference Include="../Core/Nemora.Core.csproj"/></ItemGroup>
-</Project>
